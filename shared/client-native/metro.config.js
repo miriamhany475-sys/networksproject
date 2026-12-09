@@ -1,0 +1,8 @@
+// Lets the app import ../shared/e2e-core.js (the same encryption code the web app and server tests use).
+const path = require('path');
+const { getDefaultConfig } = require('expo/metro-config');
+
+const config = getDefaultConfig(__dirname);
+config.watchFolders = [path.resolve(__dirname, '../shared')];
+config.resolver.nodeModulesPaths = [path.resolve(__dirname, 'node_modules')];
+module.exports = config;

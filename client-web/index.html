@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#c2185b" />
+  <title>CSEN 503 Chat</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23d81b60' d='M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z'/></svg>" />
+  <link rel="stylesheet" href="/css/app.css" />
+  <script>
+    // Opened by double-clicking the file? Then the browser blocks the app's code and design.
+    if (location.protocol === 'file:') {
+      document.addEventListener('DOMContentLoaded', function () {
+        document.body.innerHTML =
+          '<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:560px;margin:12vh auto;padding:28px;border-radius:10px;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.12);color:#111b21;line-height:1.5">' +
+          '<div style="height:6px;background:#c2185b;border-radius:3px;margin:-28px -28px 20px"></div>' +
+          '<h2 style="margin:0 0 8px;color:#c2185b">Open the app through the server</h2>' +
+          '<p>This page was opened as a file, so the browser will not run the chat. Do this instead:</p>' +
+          '<ol><li>In Terminal, inside the project folder, run <code style="background:#f0f2f5;padding:2px 6px;border-radius:4px">npm start</code></li>' +
+          '<li>Open <a href="http://localhost:3000" style="color:#c2185b;font-weight:600">http://localhost:3000</a> on this laptop, or the address shown in Terminal on the phones.</li></ol></div>';
+        document.body.style.background = '#f0f2f5';
+      });
+    }
+  </script>
+</head>
+<body>
+  <!-- ============ Login / register ============ -->
+  <section id="auth-view" class="auth hidden">
+    <div class="auth-band"></div>
+    <div class="auth-card">
+      <div class="auth-logo"><i data-icon="chat" data-size="34"></i></div>
+      <h1>CSEN 503 Chat</h1>
+      <p class="muted">Log in or create an account to start messaging.</p>
+      <form id="auth-form" autocomplete="on">
+        <label>Username
+          <input id="auth-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="2" maxlength="20" />
+        </label>
+        <label>Password
+          <input id="auth-pass" name="password" type="password" autocomplete="current-password" required minlength="3" />
+        </label>
+        <div class="auth-buttons">
+          <button type="submit" class="btn primary" data-mode="login">Log in</button>
+          <button type="submit" class="btn outline" data-mode="register">Create account</button>
+        </div>
+        <p id="auth-msg" class="auth-msg" role="status"></p>
+      </form>
+      <div class="auth-proto">
+        <span class="muted">Protocol</span>
+        <div class="seg" id="auth-proto">
+          <button type="button" data-proto="wcp">WebSocket</button>
+          <button type="button" data-proto="hcp">HTTP + SSE</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Main app ============ -->
+  <section id="app-view" class="app hidden">
+    <aside class="sidebar">
+      <header class="bar side-bar">
+        <button id="me-avatar-btn" class="avatar-btn" title="Settings"><span id="me-avatar" class="avatar small"></span></button>
+        <div class="bar-title">
+          <strong>Chats</strong>
+          <small id="conn-state">connecting…</small>
+        </div>
+        <button id="new-group" class="icon-btn" title="New group"><i data-icon="groupAdd"></i></button>
+        <button id="open-settings" class="icon-btn" title="Settings"><i data-icon="more"></i></button>
+      </header>
+      <div class="search">
+        <i data-icon="search" data-size="20"></i>
+        <input id="search" type="search" placeholder="Search" autocomplete="off" />
+      </div>
+      <div class="filters" id="filters">
+        <button data-filter="all" class="on">All</button>
+        <button data-filter="unread">Unread</button>
+        <button data-filter="groups">Groups</button>
+      </div>
+      <ul id="chat-list" class="chat-list"></ul>
+    </aside>
+
+    <main id="chat" class="chat empty">
+      <div class="empty-state">
+        <div class="empty-logo"><i data-icon="chat" data-size="56"></i></div>
+        <h2>CSEN 503 Chat</h2>
+        <p>Send and receive messages in real time.<br />Select a chat to start.</p>
+        <p class="empty-foot"><i data-icon="lock" data-size="14"></i> End-to-end encrypted</p>
+      </div>
+      <header class="bar chat-bar">
+        <button id="back" class="icon-btn back" title="Back"><i data-icon="back"></i></button>
+        <span id="chat-avatar" class="avatar small"></span>
+        <div class="bar-title">
+          <strong id="chat-name"></strong>
+          <small id="chat-sub"></small>
+        </div>
+        <button id="toggle-e2e" class="icon-btn toggle" title="End-to-end encryption"><i data-icon="lock"></i></button>
+        <button id="toggle-p2p" class="icon-btn toggle" title="Send directly phone-to-phone (P2P)"><i data-icon="p2p"></i></button>
+      </header>
+      <ol id="messages" class="messages" aria-live="polite"></ol>
+      <form id="composer" class="composer">
+        <textarea id="input" rows="1" placeholder="Type a message" autocomplete="off"></textarea>
+        <button id="send" class="send" title="Send"><i data-icon="send" data-size="22"></i></button>
+      </form>
+    </main>
+  </section>
+
+  <!-- ============ Settings ============ -->
+  <div id="settings" class="sheet hidden" role="dialog" aria-label="Settings">
+    <div class="sheet-card">
+      <header class="bar sheet-bar"><button class="icon-btn" data-close title="Close"><i data-icon="close"></i></button><strong>Settings</strong></header>
+      <div class="sheet-body">
+        <h3>Application-layer protocol</h3>
+        <label class="radio"><input type="radio" name="proto" value="wcp" /> <span><b>Protocol A</b> · WebSocket (WCP/1)</span></label>
+        <label class="radio"><input type="radio" name="proto" value="hcp" /> <span><b>Protocol B</b> · HTTP requests + Server-Sent Events (HCP/1)</span></label>
+        <p class="hint">Switching reconnects at once. Phones on different protocols can still chat with each other.</p>
+        <h3>Connection</h3>
+        <dl class="kv" id="conn-info"></dl>
+        <h3>Encryption</h3>
+        <p class="hint">Your public key fingerprint. Compare it with the other phone to verify.</p>
+        <code id="fingerprint" class="fp"></code>
+        <h3>Peer-to-peer</h3>
+        <label class="check"><input type="checkbox" id="use-stun" /> Use a public STUN server (needs internet)</label>
+        <button id="lan-unlock" class="btn outline small">Allow local-network P2P (https only)</button>
+        <h3>Tools</h3>
+        <div class="row-btns">
+          <button id="open-bench" class="btn outline small">Benchmark</button>
+          <a class="btn outline small" href="/dashboard" target="_blank">Server dashboard</a>
+        </div>
+        <label class="check"><input type="checkbox" id="auto-respond" checked /> Answer benchmark pings from other phones automatically</label>
+        <div class="row-btns">
+          <button id="clear-cache" class="btn outline small">Clear this device's cache</button>
+          <button id="logout" class="btn danger small">Log out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ New group ============ -->
+  <div id="group-sheet" class="sheet hidden" role="dialog" aria-label="New group">
+    <form class="sheet-card" id="group-form">
+      <header class="bar sheet-bar"><button type="button" class="icon-btn" data-close title="Close"><i data-icon="close"></i></button><strong>New group</strong></header>
+      <div class="sheet-body">
+        <label class="field">Group name <input id="group-name" required maxlength="40" /></label>
+        <h3>Add members</h3>
+        <ul id="group-members" class="member-picks"></ul>
+        <button class="btn primary" type="submit">Create group</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ============ Benchmark ============ -->
+  <div id="bench" class="sheet hidden" role="dialog" aria-label="Benchmark">
+    <div class="sheet-card wide">
+      <header class="bar sheet-bar"><button class="icon-btn" data-close title="Close"><i data-icon="close"></i></button><strong>Performance benchmark</strong></header>
+      <div class="sheet-body">
+        <div class="bench-grid">
+          <label class="field">Test
+            <select id="bench-mode">
+              <option value="server">Phone ⇄ server round trip</option>
+              <option value="peer">Phone ⇄ phone round trip (via server)</option>
+              <option value="p2p">Phone ⇄ phone round trip (P2P)</option>
+            </select>
+          </label>
+          <label class="field">Other phone <select id="bench-peer"></select></label>
+          <label class="field">Messages <input id="bench-n" type="number" value="30" min="5" max="500" /></label>
+          <label class="field">Size (bytes) <input id="bench-size" type="number" value="100" min="1" max="3500" /></label>
+          <label class="field">Note (e.g. distance) <input id="bench-note" placeholder="near, 1 m" /></label>
+          <label class="check"><input type="checkbox" id="bench-enc" /> Encrypt payload</label>
+        </div>
+        <button id="bench-run" class="btn primary">Run test</button>
+        <p id="bench-status" class="hint"></p>
+        <div class="table-wrap">
+          <table id="bench-table">
+            <thead><tr><th>protocol</th><th>test</th><th>bytes</th><th>enc</th><th>note</th><th>n</th><th>lost</th><th>min</th><th>avg</th><th>p50</th><th>p95</th><th>max</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="row-btns">
+          <button id="bench-copy" class="btn outline small">Copy as table</button>
+          <button id="bench-clear" class="btn outline small">Clear</button>
+        </div>
+        <p class="hint">Round-trip times in milliseconds. One-way latency ≈ round trip ÷ 2.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

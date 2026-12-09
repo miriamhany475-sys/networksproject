@@ -1,0 +1,8 @@
+node_modules/
+server/data/*.db
+server/data/*.db-*
+server/data/tls/
+client-native/node_modules/
+client-native/.expo/
+client-native/dist/
+.DS_Store

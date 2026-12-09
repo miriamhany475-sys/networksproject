@@ -1,0 +1,29 @@
+{
+  "name": "csen503-realtime-chat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CSEN 503 Real-Time Client-Server Messaging System (Winter 2026)",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --no-warnings=ExperimentalWarning server/src/index.js",
+    "reset-db": "node server/scripts/reset-db.js",
+    "test": "node --no-warnings=ExperimentalWarning tests/run-all.js",
+    "bench": "node --no-warnings=ExperimentalWarning bench/run-bench.js",
+    "cli": "node client-cli/chat-cli.js",
+    "build:vendor": "esbuild shared/e2e-core.js --bundle --format=esm --minify --outfile=client-web/vendor/e2e.js"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "selfsigned": "^5.5.0",
+    "ws": "^8.23.1",
+    "@noble/ciphers": "^2.4.0",
+    "@noble/curves": "^2.5.0",
+    "@noble/hashes": "^2.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
